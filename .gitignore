@@ -1,0 +1,16 @@
+# 環境変数・シークレット（絶対にGitHubに上げない！）
+.env
+
+# Node.js
+node_modules/
+
+# 生成されたプロジェクトデータ（ローカル保存のみ）
+projects/
+
+# ログ
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db

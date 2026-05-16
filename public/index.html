@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store Layout Generator — Blender 店舗デザイン自動生成</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🎵</span>
+        <div class="logo-text">
+          <h1>Store Layout Generator</h1>
+          <p>Blender 店舗デザイン自動生成ツール</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="btn-history" id="historyToggle">
+          <span>📁</span> 過去の作品
+          <span class="history-count" id="historyCount" style="display:none"></span>
+        </button>
+        <div class="header-badge">Claude AI 搭載</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HISTORY SIDEBAR ===== -->
+  <div class="history-overlay" id="historyOverlay"></div>
+  <aside class="history-sidebar" id="historySidebar">
+    <div class="history-header">
+      <span>📁 過去の作品一覧</span>
+      <button class="history-close" id="historyClose">✕</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">まだ作品がありません。<br>最初のレイアウトを生成してみましょう！</div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+
+    <!-- ===== LEFT PANEL: 入力 ===== -->
+    <section class="panel panel-input">
+      <div class="panel-header">
+        <span class="panel-icon">📝</span>
+        <span>作品情報を入力</span>
+      </div>
+
+      <form id="generateForm">
+
+        <!-- 作品名 -->
+        <div class="field">
+          <label for="storeName">作品名・店舗名</label>
+          <input type="text" id="storeName" name="storeName"
+                 placeholder="例：深夜のレコード店" maxlength="60">
+        </div>
+
+        <!-- コンセプト -->
+        <div class="field">
+          <label for="conceptText">
+            コンセプト・雰囲気の説明
+            <span class="label-hint">AIへの指示になります。詳しく書くほど精度UP！</span>
+          </label>
+          <textarea id="conceptText" name="conceptText" rows="6"
+            placeholder="例：&#10;海外レトロ×無垢材の温もり×深夜の静寂。&#10;1Fにエスプレッソバーと中央にレコードブラウジング棚、&#10;2Fはレザーソファのラウンジ。&#10;アンバーの暖かい間接照明で映画的な雰囲気にしたい。"></textarea>
+        </div>
+
+        <!-- 間取り図アップロード -->
+        <div class="field">
+          <label>
+            間取り図
+            <span class="label-hint">PNG / JPG / 1枚まで</span>
+          </label>
+          <div class="drop-zone" id="floorPlanZone" data-target="floorPlanInput">
+            <div class="drop-zone-inner" id="floorPlanPreviewArea">
+              <div class="drop-placeholder" id="floorPlanPlaceholder">
+                <span class="drop-icon">🗺️</span>
+                <p>ここに間取り図をドラッグ＆ドロップ</p>
+                <p class="drop-sub">またはクリックして選択</p>
+              </div>
+            </div>
+            <input type="file" id="floorPlanInput" name="floorPlan"
+                   accept="image/*" style="display:none">
+          </div>
+        </div>
+
+        <!-- 参考画像アップロード -->
+        <div class="field">
+          <label>
+            参考画像
+            <span class="label-hint">PNG / JPG / 最大5枚まで</span>
+          </label>
+          <div class="drop-zone" id="referencesZone" data-target="referencesInput">
+            <div class="drop-zone-inner" id="referencesPreviewArea">
+              <div class="drop-placeholder" id="referencesPlaceholder">
+                <span class="drop-icon">🖼️</span>
+                <p>ここに参考画像をドラッグ＆ドロップ</p>
+                <p class="drop-sub">またはクリックして選択（複数OK）</p>
+              </div>
+            </div>
+            <input type="file" id="referencesInput" name="references"
+                   accept="image/*" multiple style="display:none">
+          </div>
+        </div>
+
+        <!-- 生成ボタン -->
+        <button type="submit" class="btn-generate" id="generateBtn">
+          <span class="btn-icon">✨</span>
+          <span class="btn-text">レイアウトを生成する</span>
+        </button>
+
+      </form>
+
+      <!-- エラー表示 -->
+      <div class="error-box" id="errorBox" style="display:none"></div>
+    </section>
+
+    <!-- ===== RIGHT PANEL: プレビュー ===== -->
+    <section class="panel panel-preview">
+      <div class="panel-header">
+        <span class="panel-icon">🖼️</span>
+        <span id="previewTitle">生成されたレイアウト</span>
+        <div class="preview-actions" id="previewActions" style="display:none">
+          <button class="btn-download" id="downloadBtn">
+            <span>⬇️</span> PNGでダウンロード
+          </button>
+          <button class="btn-copy-svg" id="copySvgBtn">
+            <span>📋</span> SVGをコピー
+          </button>
+        </div>
+      </div>
+
+      <!-- ローディング -->
+      <div class="loading-area" id="loadingArea" style="display:none">
+        <div class="spinner"></div>
+        <p class="loading-text">AIが画像を解析してレイアウトを生成中...</p>
+        <p class="loading-sub">通常30〜60秒かかります。しばらくお待ちください。</p>
+        <div class="loading-steps">
+          <div class="step" id="step1">🔍 間取り図・参考画像を解析中...</div>
+          <div class="step" id="step2">✏️ SVG平面図を生成中...</div>
+          <div class="step" id="step3">📝 雰囲気メモを作成中...</div>
+        </div>
+      </div>
+
+      <!-- 初期状態 -->
+      <div class="preview-empty" id="previewEmpty">
+        <div class="empty-icon">🏗️</div>
+        <p>左のフォームに情報を入力して</p>
+        <p>「レイアウトを生成する」を押してください</p>
+        <div class="empty-tips">
+          <p class="tip-title">💡 よりよい結果のために</p>
+          <ul>
+            <li>コンセプトテキストは具体的に書くほど精度UP</li>
+            <li>参考画像は雰囲気の近いものを複数枚用意</li>
+            <li>間取り図は実際に使う物件の図面がベスト</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- SVGプレビュー表示エリア -->
+      <div class="svg-preview-container" id="svgContainer" style="display:none">
+        <div id="svgPreview"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>Store Layout Generator — たっくー × Claude AI ／ Powered by Anthropic Claude API</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
